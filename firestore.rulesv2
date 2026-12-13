@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Classes, equipes, balises (publie par l'enseignant)
+    match /portail/{doc} {
+      allow read, write: if true;
+    }
+
+    // Lecons en cours : lancees et chronometrees par l'enseignant
+    match /seances/{doc} {
+      allow read, write: if true;
+    }
+
+    // Preuves des eleves : creation uniquement "en attente", jamais de suppression
+    match /preuves/{doc} {
+      allow read: if true;
+      allow create: if request.resource.data.statut == 'attente';
+      allow update: if true;
+      allow delete: if false;
+    }
+
+    // Reserves pour l'etape 4 (SOS, positions) et l'etape 3 (scores)
+    match /groupes/{doc} {
+      allow read, write: if true;
+    }
+    match /sos_alerts/{doc} {
+      allow read, write: if true;
+    }
+  }
+}

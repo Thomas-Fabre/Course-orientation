@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Course d'orientation EPS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--vert:#17372e;--orange:#f26a1b;--violet:#b0398d;--fond:#f2f5f3;--texte:#1b2420;--gris:#5d6b65;--ligne:#d3dcd7}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:16px;line-height:1.4;padding-bottom:40px}
+header{background:var(--vert);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header h1{font-size:1.1rem;margin:0}
+header .sub{font-size:.8rem;opacity:.8}
+.nav button{background:transparent;color:#fff;border:2px solid #fff6;border-radius:8px;padding:8px 12px;font-size:.9rem;margin-left:4px}
+.nav button.on{background:var(--orange);border-color:var(--orange)}
+main{max-width:960px;margin:0 auto;padding:12px}
+h2{margin:.4em 0;font-size:1.25rem}
+button,select,input{font:inherit}
+.btn{background:var(--vert);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:600;min-height:44px}
+.btn.or{background:var(--orange)}
+.btn.gris{background:#fff;color:var(--vert);border:2px solid var(--vert)}
+.btn.petit{padding:6px 10px;min-height:34px;font-size:.85rem}
+.card{background:#fff;border:1px solid var(--ligne);border-radius:10px;padding:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.grid button{min-height:64px;font-size:1.05rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+label{font-size:.85rem;color:var(--gris)}
+input,select{border:2px solid var(--ligne);border-radius:8px;padding:8px;background:#fff;max-width:100%}
+.balise{display:flex;gap:12px;align-items:flex-start;border-left:6px solid var(--violet)}
+.balise.ordre{border-left-color:var(--orange)}
+.num{background:var(--violet);color:#fff;border-radius:50%;min-width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem}
+.balise.ordre .num{background:var(--orange)}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--gris);border-radius:20px;padding:1px 8px;margin-left:6px;color:var(--gris)}
+.pts{margin-left:auto;font-weight:800;white-space:nowrap}
+.tabs{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.tabs button{flex:1;min-width:100px}
+.note{background:#fff7ec;border:1px solid #f3c99a;border-radius:8px;padding:8px;font-size:.88rem}
+#mapEdit,#mapPrint{height:420px;border-radius:10px;border:2px solid var(--ligne)}
+#mapPrint{height:560px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{border-bottom:1px solid var(--ligne);padding:4px;text-align:left;vertical-align:middle}
+td input,td select{width:100%}
+.pin{background:var(--violet);color:#fff;border:2px solid #fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+.pin.ordre{background:var(--orange)}
+.pin.dep{background:#1a8f4c;border-radius:6px}
+.pin.ring{background:transparent;border:4px solid var(--violet);color:transparent}
+.pin.ring.ordre{border-color:var(--orange)}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:#000a;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;z-index:9999}
+.modal{background:#fff;border-radius:12px;padding:14px;max-width:480px;width:100%;margin-top:20px}
+.zone{border:3px dashed var(--violet);border-radius:12px;padding:22px;text-align:center;color:var(--gris);background:#fbf3f9;margin:8px 0}
+.zone.over{background:#f3d6ea;border-color:var(--orange)}
+.apercu{max-width:100%;border-radius:8px;margin:8px 0}
+.mini{max-width:160px;border-radius:6px;cursor:zoom-in}
+.mini.grand{max-width:100%}
+.droite{margin-left:auto;text-align:right;min-width:130px}
+.statut{font-weight:700;margin:4px 0}
+.remarque{font-size:.85rem;color:var(--gris)}
+.chip{display:inline-block;background:var(--violet);color:#fff;border-radius:16px;padding:3px 10px;margin:2px;font-weight:700;cursor:grab}
+.chip.ordre{background:var(--orange)}
+.eqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.eqbox,.pool{border:2px dashed var(--ligne);border-radius:8px;padding:6px;min-height:60px}
+.eqbox.over,.pool.over{background:#eaf4ee;border-color:var(--vert)}
+.eqbox b{display:block;font-size:.85rem}
+.chrono{position:sticky;top:0;z-index:50;text-align:center;font-weight:800;padding:8px;color:#fff;font-size:1.2rem}
+.chrono.vert{background:#1a8f4c}
+.chrono.orange{background:#e08a00}
+.chrono.rouge{background:#c62828}
+textarea{border:2px solid var(--ligne);border-radius:8px;padding:8px;font:inherit}
+.hidden{display:none}
+.printonly{display:none}
+@media print{
+  body.printing header,body.printing .noprint{display:none!important}
+  body.printing .printonly{display:block}
+  body.printing #mapPrint{height:230mm;border:0}
+  body.printing main{padding:0;max-width:none}
+}
+</style>
+<script>
+/* ===== Variables globales (var, une seule declaration chacune) ===== */
+var KEY = "eps_co_v2";
+var MEM = {};
+var STOCK_OK = true;
+var FB_CONFIG = {
+  apiKey: "AIzaSyDZLb0Dfm_UFEsKDFhIQ8jf7SvXnIHYHzo",
+  authDomain: "course-d-orientation-91a43.firebaseapp.com",
+  projectId: "course-d-orientation-91a43",
+  storageBucket: "course-d-orientation-91a43.firebasestorage.app",
+  messagingSenderId: "798521355273",
+  appId: "1:798521355273:web:b74e745e58ecd10e0e1cd8"
+};
+var CLOUD = { name: "", preset: "" };
+var db = null;
+var SYNCING = false;
+var REMOTE_LOADED = false;
+var REMOTE_CLASSES = false;
+var FIRST_CLASSES = true;
+var FB_ERR = "";
+var UNSUB_PREUVES = null;
+var SUBKEY = "";
+var CHRONO_TIMER = null;
+var DB = null;
+var SEL = { classId: null, groupe: null };
+var PROF = false;
+var PROFTAB = "classes";
+var VUE = "eleve";
+var mapEdit = null;
+var layerEdit = null;
+var mapPrint = null;
+var layerPrint = null;
+var tilePrint = null;
+var PRINT_STYLE = "osm";
+var PRINT_NUM = true;
+var PRINT_SCOPE = "all";
+var CODE_PROF = "9494";
+var PARK = [48.8262, 2.4875];
+var PREUVES = { photo: "Photo", code: "Code", choix: "Photo ou code (au choix)" };
+var TYPES = { libre: "Score-O (libre)", ordre: "Ordre imposé", photo: "Photo" };
+var STYLES = {
+  osm: { nom: "Plan standard OSM", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", att: "© OpenStreetMap" },
+  clair: { nom: "Plan simplifié (clair)", url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", att: "© OpenStreetMap © CARTO" },
+  sat: { nom: "Satellite", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", att: "Esri" }
+};
+
+/* ===== Donnees (stockage local pour l'etape 1) ===== */
+function uid() { return "c" + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
+
+function nomsGroupes(n) {
+  var a = [], i;
+  for (i = 1; i <= n; i++) { a.push("Équipe " + i); }
+  return a;
+}
+
+function balisesDemo(nb) {
+  var b = [], i;
+  for (i = 0; i < nb; i++) {
+    b.push({
+      n: i + 1,
+      lat: PARK[0] + (Math.floor(i / 4) - 1) * 0.0008,
+      lng: PARK[1] + ((i % 4) - 1.5) * 0.0011,
+      desc: "Poste " + (i + 1) + " (a decrire)",
+      consigne: "Releve le code ou prends la balise en photo.",
+      pts: 10 + (i % 3) * 10,
+      type: (i === 3 || i === 7) ? "photo" : "libre",
+      preuve: (i === 3 || i === 7) ? "photo" : "choix",
+      code: String((i + 3) * 173 % 900 + 100)
+    });
+  }
+  return b;
+}
+
+function repartir(c, k) {
+  var n = c.balises.length, g, j, arr;
+  c.k = k;
+  c.assign = [];
+  for (g = 0; g < c.groupes.length; g++) {
+    arr = [];
+    for (j = 0; j < Math.min(k, n); j++) { arr.push(c.balises[(g * k + j) % n].n); }
+    c.assign.push(arr);
+  }
+}
+
+function nouvelleClasse(nom, niveau, nbGroupes, balises, k) {
+  var c = { id: uid(), nom: nom, niveau: niveau, groupes: nomsGroupes(nbGroupes), balises: balises, assign: [], k: k, duree: 90, penalite: 2, renvoi: true, depart: [PARK[0], PARK[1]] };
+  repartir(c, k);
+  return c;
+}
+
+function defaultDB() {
+  var c = nouvelleClasse("3ème A - demi-groupe 1", "3ème", 15, balisesDemo(12), 5);
+  return { classes: [c] };
+}
+
+function stGet(k) {
+  if (STOCK_OK) {
+    try { return localStorage.getItem(k); } catch (e) { STOCK_OK = false; }
+  }
+  return MEM[k] === undefined ? null : MEM[k];
+}
+
+function stSet(k, v) {
+  if (STOCK_OK) {
+    try { localStorage.setItem(k, v); return true; } catch (e) {
+      if (e && e.name === "QuotaExceededError") { return false; }
+      STOCK_OK = false;
+    }
+  }
+  MEM[k] = v;
+  return true;
+}
+
+function save() {
+  var ok = stSet(KEY, JSON.stringify(db ? { classes: DB.classes } : DB));
+  if (db && PROF && REMOTE_LOADED) {
+    db.collection("portail").doc("classes").set({ json: JSON.stringify({ classes: DB.classes }), maj: Date.now() }).catch(erreurFB);
+  }
+  return ok;
+}
+
+function load() {
+  var raw = null;
+  raw = stGet(KEY);
+  if (raw) {
+    try { DB = JSON.parse(raw); } catch (e2) { DB = null; }
+  }
+  if (!DB || !DB.classes || !DB.classes.length) { DB = defaultDB(); save(); }
+  if (!DB.preuves) { DB.preuves = []; }
+  if (!DB.seances) { DB.seances = []; }
+  try {
+    var s = JSON.parse(stGet(KEY + "_sel") || "null");
+    if (s) { SEL = s; }
+  } catch (e3) { }
+}
+
+function saveSel() {
+  stSet(KEY + "_sel", JSON.stringify(SEL));
+}
+
+function getClasse(id) {
+  var i;
+  for (i = 0; i < DB.classes.length; i++) { if (DB.classes[i].id === id) { return DB.classes[i]; } }
+  return null;
+}
+
+function classeProf() {
+  var c = getClasse(SEL.profClass);
+  if (!c) { c = DB.classes[0]; SEL.profClass = c.id; }
+  return c;
+}
+
+/* ===== Outils DOM ===== */
+function el(tag, cls, txt) {
+  var e = document.createElement(tag);
+  if (cls) { e.className = cls; }
+  if (txt !== undefined && txt !== null) { e.textContent = txt; }
+  return e;
+}
+
+function bouton(txt, cls, fn) {
+  var b = el("button", "btn " + (cls || ""), txt);
+  b.addEventListener("click", fn);
+  return b;
+}
+
+function vide(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+
+function champ(labelTxt, input) {
+  var d = el("div");
+  d.appendChild(el("label", "", labelTxt));
+  d.appendChild(document.createElement("br"));
+  d.appendChild(input);
+  return d;
+}
+
+function inputVal(type, val, w) {
+  var i = document.createElement("input");
+  i.type = type;
+  i.value = val;
+  if (w) { i.style.width = w; }
+  return i;
+}
+
+/* ===== Navigation ===== */
+function allerVue(v) {
+  if (v === "prof" && !PROF) {
+    demander("Code enseignant (4 chiffres)", "", "password", function (code) {
+      if (code !== CODE_PROF) { infoBox("Code incorrect"); return; }
+      PROF = true;
+      VUE = "prof";
+      if (db && REMOTE_LOADED && !REMOTE_CLASSES) { save(); }
+      render();
+    });
+    return;
+  }
+  VUE = v;
+  render();
+}
+
+function renderNav() {
+  var nav = document.getElementById("nav");
+  vide(nav);
+  var b1 = el("button", VUE === "eleve" ? "on" : "", "Élève");
+  b1.addEventListener("click", function () { allerVue("eleve"); });
+  var b2 = el("button", VUE === "prof" ? "on" : "", "Enseignant");
+  b2.addEventListener("click", function () { allerVue("prof"); });
+  nav.appendChild(b1);
+  nav.appendChild(b2);
+}
+
+function render() {
+  renderNav();
+  var al = document.getElementById("alerteStock");
+  vide(al);
+  if (!STOCK_OK) {
+    al.appendChild(el("div", "note", "Mode aperçu : la mémoire du navigateur est bloquée ici, donc rien n'est conservé quand tu recharges la page. Ouvre le fichier directement dans Chrome ou Safari, ou depuis GitHub Pages, pour que tout soit enregistré."));
+  }
+  if (!db) { al.appendChild(el("div", "note", "Firebase non connecté : mode local (les données ne passent pas d'un appareil à l'autre).")); }
+  if (FB_ERR) { al.appendChild(el("div", "note", "Erreur Firebase : " + FB_ERR + " (vérifie les règles Firestore et ta connexion).")); }
+  updateChrono();
+  document.getElementById("vEleve").className = VUE === "eleve" ? "" : "hidden";
+  document.getElementById("vProf").className = VUE === "prof" ? "" : "hidden";
+  if (VUE === "eleve") { renderEleve(); } else { renderProf(); }
+}
+
+/* ===== COTE ELEVE ===== */
+function renderEleve() {
+  var box = document.getElementById("vEleve");
+  vide(box);
+  subPreuves();
+  if (db && REMOTE_LOADED && !REMOTE_CLASSES && !PROF) {
+    box.appendChild(el("div", "note", "L'enseignant n'a pas encore publié de classe. Reviens dans un instant."));
+    return;
+  }
+  var c = getClasse(SEL.classId);
+  if (!c || SEL.groupe === null || SEL.groupe === undefined || !c.groupes[SEL.groupe]) {
+    renderChoixGroupe(box);
+  } else {
+    renderFiche(box, c);
+  }
+}
+
+function renderChoixGroupe(box) {
+  box.appendChild(el("h2", "", "Choisis ta classe puis ton équipe"));
+  var sel = document.createElement("select");
+  var i;
+  for (i = 0; i < DB.classes.length; i++) {
+    var o = document.createElement("option");
+    o.value = DB.classes[i].id;
+    o.textContent = DB.classes[i].nom;
+    sel.appendChild(o);
+  }
+  var cur = getClasse(SEL.tmpClass) || DB.classes[0];
+  sel.value = cur.id;
+  sel.addEventListener("change", function () { SEL.tmpClass = sel.value; renderEleve(); });
+  var card = el("div", "card");
+  card.appendChild(champ("Classe / demi-groupe", sel));
+  box.appendChild(card);
+  var g = el("div", "grid");
+  var j;
+  for (j = 0; j < cur.groupes.length; j++) {
+    g.appendChild(groupeBtn(cur, j));
+  }
+  box.appendChild(g);
+}
+
+function groupeBtn(c, j) {
+  var b = el("button", "btn", c.groupes[j]);
+  b.addEventListener("click", function () {
+    SEL.classId = c.id;
+    SEL.groupe = j;
+    saveSel();
+    renderEleve();
+  });
+  return b;
+}
+
+function renderFiche(box, c) {
+  var j = SEL.groupe;
+  var top = el("div", "row");
+  top.appendChild(el("h2", "", c.groupes[j] + " - " + c.nom));
+  var ch = bouton("Changer d'équipe", "gris petit", function () {
+    SEL.groupe = null;
+    saveSel();
+    renderEleve();
+  });
+  top.appendChild(ch);
+  box.appendChild(top);
+  var liste = c.assign[j] || [];
+  var total = 0, k;
+  for (k = 0; k < liste.length; k++) {
+    var bal = trouverBalise(c, liste[k]);
+    if (!bal) { continue; }
+    total += Number(bal.pts) || 0;
+    box.appendChild(carteBalise(bal, c, j));
+  }
+  var info = el("div", "note", "Ma fiche de route : " + liste.length + " balises, " + total + " points possibles. Durée : " + (c.duree || 90) + " min. Retard : -" + (c.penalite === undefined ? 2 : c.penalite) + " pt par minute.");
+  box.insertBefore(info, box.children[1]);
+}
+
+function trouverBalise(c, n) {
+  var i;
+  for (i = 0; i < c.balises.length; i++) { if (c.balises[i].n === n) { return c.balises[i]; } }
+  return null;
+}
+
+function dernierePreuve(c, j, n) {
+  var i, r = null;
+  for (i = 0; i < DB.preuves.length; i++) {
+    var p = DB.preuves[i];
+    if (p.classId === c.id && p.groupe === j && p.balise === n) { r = p; }
+  }
+  return r;
+}
+
+function carteBalise(b, c, j) {
+  var d = el("div", "card balise" + (b.type === "ordre" ? " ordre" : ""));
+  d.appendChild(el("div", "num", String(b.n)));
+  var mid = el("div");
+  var t = el("div");
+  t.appendChild(el("strong", "", b.desc));
+  t.appendChild(el("span", "tag", TYPES[b.type] || b.type));
+  t.appendChild(el("span", "tag", PREUVES[b.preuve] || PREUVES.choix));
+  mid.appendChild(t);
+  mid.appendChild(el("div", "", b.consigne));
+  d.appendChild(mid);
+  var dr = el("div", "droite");
+  dr.appendChild(el("div", "pts", b.pts + " pts"));
+  var p = dernierePreuve(c, j, b.n);
+  var txt = "À faire";
+  if (p && p.statut === "attente") { txt = "⏳ En attente"; }
+  if (p && p.statut === "ok") { txt = "✅ Validée +" + p.points + " pts"; }
+  if (p && p.statut === "refus") { txt = "❌ Refusée"; }
+  dr.appendChild(el("div", "statut", txt));
+  if (p && p.remarque) { dr.appendChild(el("div", "remarque", "Prof : " + p.remarque)); }
+  if (!p || (p.statut === "refus" && c.renvoi !== false)) {
+    dr.appendChild(bouton(p ? "Renvoyer une preuve" : "Valider / Envoyer une preuve", "or petit", function () { ouvrirPreuve(c, j, b); }));
+  }
+  d.appendChild(dr);
+  return d;
+}
+
+/* ===== Depot de preuve (eleve) ===== */
+function lirePhoto(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var max = 800, w = img.width, h = img.height;
+      var s = Math.min(1, max / Math.max(w, h));
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(w * s);
+      cv.height = Math.round(h * s);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      cb(cv.toDataURL("image/jpeg", 0.6));
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+function inputFichier(capture, cb) {
+  var i = document.createElement("input");
+  i.type = "file";
+  i.accept = "image/*";
+  if (capture) { i.setAttribute("capture", "environment"); }
+  i.className = "hidden";
+  i.addEventListener("change", function () { if (i.files && i.files[0]) { cb(i.files[0]); } });
+  return i;
+}
+
+function boite(msg, avecChamp, defaut, type, ok, annuler) {
+  var ov = el("div", "overlay dlg");
+  ov.style.zIndex = "10000";
+  var m = el("div", "modal");
+  ov.appendChild(m);
+  m.appendChild(el("p", "", msg));
+  var inp = null;
+  if (avecChamp) {
+    inp = inputVal(type || "text", defaut || "", "100%");
+    if (type === "password") { inp.setAttribute("inputmode", "numeric"); }
+    m.appendChild(inp);
+  }
+  var fin = function () { if (ov.parentNode) { ov.parentNode.removeChild(ov); } };
+  var valider = function () { var v = inp ? inp.value : true; fin(); if (ok) { ok(v); } };
+  var r = el("div", "row");
+  r.appendChild(bouton("OK", "or", valider));
+  if (annuler) { r.appendChild(bouton("Annuler", "gris", fin)); }
+  m.appendChild(r);
+  if (inp) { inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { valider(); } }); }
+  document.body.appendChild(ov);
+  if (inp) { inp.focus(); }
+}
+
+function infoBox(msg) { boite(msg, false, "", "", null, false); }
+function demander(msg, defaut, type, cb) { boite(msg, true, defaut, type, cb, true); }
+function confirmer(msg, cb) { boite(msg, false, "", "", cb, true); }
+
+function fermerModal() {
+  var o = document.querySelector(".overlay:not(.dlg)");
+  if (o) { o.parentNode.removeChild(o); }
+}
+
+function ouvrirPreuve(c, j, b) {
+  var photo = null;
+  var mode = b.preuve || "choix";
+  var ov = el("div", "overlay");
+  var m = el("div", "modal");
+  ov.appendChild(m);
+  m.appendChild(el("h2", "", "Balise " + b.n + " : " + b.desc));
+  var prev = el("img", "apercu hidden");
+  var inCode = inputVal("text", "", "100%");
+  if (mode !== "code") {
+    var zone = el("div", "zone", "Glisse une photo ici (ordinateur) ou utilise les boutons");
+    var recoit = function (file) {
+      lirePhoto(file, function (url) { photo = url; prev.src = url; prev.className = "apercu"; });
+    };
+    zone.addEventListener("dragover", function (e) { e.preventDefault(); zone.classList.add("over"); });
+    zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
+    zone.addEventListener("drop", function (e) {
+      e.preventDefault();
+      zone.classList.remove("over");
+      var f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f && f.type.indexOf("image") === 0) { recoit(f); } else { infoBox("Dépose une image."); }
+    });
+    var i1 = inputFichier(true, recoit);
+    var i2 = inputFichier(false, recoit);
+    var r = el("div", "row");
+    r.appendChild(bouton("Prendre une photo", "or", function () { i1.click(); }));
+    r.appendChild(bouton("Choisir dans la pellicule", "gris", function () { i2.click(); }));
+    zone.appendChild(r);
+    zone.appendChild(i1);
+    zone.appendChild(i2);
+    m.appendChild(zone);
+    m.appendChild(prev);
+  }
+  if (mode !== "photo") { m.appendChild(champ("Code de la balise" + (mode === "choix" ? " (si tu n'envoies pas de photo)" : ""), inCode)); }
+  var com = inputVal("text", "", "100%");
+  m.appendChild(champ("Commentaire (facultatif)", com));
+  var r2 = el("div", "row");
+  r2.appendChild(bouton("Envoyer", "or", function () {
+    var code = inCode.value.trim();
+    var btn = this;
+    if (mode === "photo" && !photo) { infoBox("Ajoute une photo."); return; }
+    if (mode === "code" && !code) { infoBox("Saisis le code de la balise."); return; }
+    if (mode === "choix" && !photo && !code) { infoBox("Ajoute une photo ou saisis le code."); return; }
+    var sc = seanceDe(c.id);
+    var obj = { id: uid(), classId: c.id, groupe: j, balise: b.n, imageUrl: photo, code: code, commentaire: com.value, statut: "attente", points: 0, remarque: "", seanceId: sc ? sc.id : "", horsDelai: sc ? Date.now() > sc.fin : false, ts: Date.now() };
+    btn.disabled = true;
+    btn.textContent = "Envoi en cours...";
+    envoyerPreuve(obj, function (ok) {
+      if (ok) { fermerModal(); renderEleve(); } else { btn.disabled = false; btn.textContent = "Envoyer"; }
+    });
+  }));
+  r2.appendChild(bouton("Annuler", "gris", fermerModal));
+  m.appendChild(r2);
+  document.body.appendChild(ov);
+}
+
+/* ===== Validation des preuves (enseignant) ===== */
+function nbAttente(c) {
+  var n = 0, i;
+  for (i = 0; i < DB.preuves.length; i++) { if (DB.preuves[i].classId === c.id && DB.preuves[i].statut === "attente") { n++; } }
+  return n;
+}
+
+function panelPreuves(zone, c) {
+  zone.appendChild(el("h2", "", "Preuves de " + c.nom));
+  var fs = document.createElement("select");
+  fs.appendChild(optionDe("attente", "En attente"));
+  fs.appendChild(optionDe("tous", "Toutes (historique)"));
+  fs.value = SEL.filtre || "attente";
+  fs.addEventListener("change", function () { SEL.filtre = fs.value; renderProf(); });
+  zone.appendChild(champ("Afficher", fs));
+  var liste = DB.preuves.filter(function (p) { return p.classId === c.id && (fs.value === "tous" || p.statut === "attente"); });
+  liste.sort(function (a, b) { return b.ts - a.ts; });
+  if (!liste.length) { zone.appendChild(el("div", "note", "Aucune preuve à afficher.")); }
+  var i;
+  for (i = 0; i < liste.length; i++) { zone.appendChild(cartePreuve(c, liste[i])); }
+}
+
+function cartePreuve(c, p) {
+  var b = trouverBalise(c, p.balise) || { n: p.balise, desc: "?", pts: 0 };
+  var d = el("div", "card");
+  var heure = new Date(p.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  d.appendChild(el("strong", "", (c.groupes[p.groupe] || "?") + " - balise " + b.n + " (" + b.desc + ") - " + heure));
+  if (p.imageUrl) {
+    var im = el("img", "mini");
+    im.src = p.imageUrl;
+    im.addEventListener("click", function () { im.classList.toggle("grand"); });
+    d.appendChild(el("div"));
+    d.appendChild(im);
+  }
+  if (p.code) {
+    var ok = b.code && p.code === b.code;
+    d.appendChild(el("div", "", "Code saisi : " + p.code + (ok ? "  ✓ correct" : "  ✗ attendu : " + (b.code || "non défini"))));
+  }
+  if (p.commentaire) { d.appendChild(el("div", "remarque", "Élève : " + p.commentaire)); }
+  var pts = inputVal("number", String(p.statut === "ok" ? p.points : b.pts), "70px");
+  var rem = inputVal("text", p.remarque || "", "200px");
+  var row = el("div", "row");
+  row.appendChild(champ("Points (bonus compris)", pts));
+  row.appendChild(champ("Commentaire pour l'équipe", rem));
+  d.appendChild(row);
+  var row2 = el("div", "row");
+  row2.appendChild(bouton("Valider", "", function () { majPreuve(p, "ok", Number(pts.value) || 0, rem.value); }));
+  row2.appendChild(bouton("Refuser", "gris", function () { majPreuve(p, "refus", 0, rem.value); }));
+  row2.appendChild(el("span", "tag", p.statut === "ok" ? "✅ validée" : (p.statut === "refus" ? "❌ refusée" : "⏳ en attente")));
+  d.appendChild(row2);
+  return d;
+}
+
+/* ===== Glisser-deposer des balises sur les equipes (enseignant) ===== */
+function chip(b, from) {
+  var s = el("span", "chip" + (b.type === "ordre" ? " ordre" : ""), String(b.n));
+  s.draggable = true;
+  s.addEventListener("dragstart", function (e) { e.dataTransfer.setData("text/plain", b.n + "|" + from); });
+  return s;
+}
+
+function lireDrag(e) {
+  e.preventDefault();
+  var parts = (e.dataTransfer.getData("text/plain") || "").split("|");
+  return { n: Number(parts[0]), from: Number(parts[1]) };
+}
+
+function zoneDepot(node, fn) {
+  node.addEventListener("dragover", function (e) { e.preventDefault(); node.classList.add("over"); });
+  node.addEventListener("dragleave", function () { node.classList.remove("over"); });
+  node.addEventListener("drop", function (e) { node.classList.remove("over"); fn(lireDrag(e)); });
+}
+
+function boardDnD(c) {
+  var host = el("div", "card");
+  remplirBoard(host, c);
+  return host;
+}
+
+function remplirBoard(host, c) {
+  vide(host);
+  host.appendChild(el("strong", "", "Attribution par glisser-déposer"));
+  host.appendChild(el("div", "remarque", "Glisse une balise de la réserve vers une équipe. Glisse une balise d'une équipe vers la réserve pour la retirer, ou vers une autre équipe pour la déplacer."));
+  var pool = el("div", "pool");
+  var i, j;
+  for (i = 0; i < c.balises.length; i++) { pool.appendChild(chip(c.balises[i], -1)); }
+  zoneDepot(pool, function (d) {
+    if (d.from >= 0) { retirer(c, d.from, d.n); save(); remplirBoard(host, c); }
+  });
+  host.appendChild(pool);
+  var grid = el("div", "eqgrid");
+  for (j = 0; j < c.groupes.length; j++) { grid.appendChild(boiteEquipe(host, c, j)); }
+  host.appendChild(grid);
+}
+
+function retirer(c, j, n) {
+  c.assign[j] = (c.assign[j] || []).filter(function (x) { return x !== n; });
+}
+
+function boiteEquipe(host, c, j) {
+  var box = el("div", "eqbox");
+  box.appendChild(el("b", "", c.groupes[j]));
+  var liste = c.assign[j] || [];
+  var k;
+  for (k = 0; k < liste.length; k++) {
+    var b = trouverBalise(c, liste[k]);
+    if (b) { box.appendChild(chip(b, j)); }
+  }
+  zoneDepot(box, function (d) {
+    if (!c.assign[j]) { c.assign[j] = []; }
+    if (c.assign[j].indexOf(d.n) < 0) { c.assign[j].push(d.n); c.assign[j].sort(function (x, y) { return x - y; }); }
+    if (d.from >= 0 && d.from !== j) { retirer(c, d.from, d.n); }
+    save();
+    remplirBoard(host, c);
+  });
+  return box;
+}
+
+/* ===== Firebase (initialisation defensive + synchronisation) ===== */
+function initFirebase() {
+  if (db) { return true; }
+  if (typeof firebase === "undefined") { return false; }
+  try {
+    if (!firebase.apps.length) { firebase.initializeApp(FB_CONFIG); }
+    db = firebase.firestore();
+    return true;
+  } catch (e) {
+    console.log("Firebase : initialisation impossible", e);
+    return false;
+  }
+}
+
+function tentativeFirebase() {
+  initFirebase();
+  if (db && STARTED && !SYNCING) {
+    SYNCING = true;
+    startSync();
+    render();
+  }
+}
+
+function erreurFB(e) {
+  FB_ERR = (e && e.message) ? e.message : "inconnue";
+  console.log("Firestore", e);
+  renderSafe();
+}
+
+function renderSafe() {
+  if (!STARTED || document.querySelector(".overlay")) { return; }
+  var a = document.activeElement;
+  if (VUE === "prof" && a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA")) { return; }
+  render();
+}
+
+function startSync() {
+  db.collection("portail").doc("classes").onSnapshot(function (snap) {
+    REMOTE_LOADED = true;
+    if (snap.metadata.hasPendingWrites) { return; }
+    if (snap.exists) {
+      REMOTE_CLASSES = true;
+      if (FIRST_CLASSES || !PROF) {
+        try {
+          var o = JSON.parse(snap.data().json);
+          if (o.classes && o.classes.length) { DB.classes = o.classes; }
+        } catch (e) { console.log("Classes illisibles", e); }
+        FIRST_CLASSES = false;
+        renderSafe();
+      }
+    } else {
+      REMOTE_CLASSES = false;
+      if (PROF) { save(); }
+      renderSafe();
+    }
+  }, erreurFB);
+  db.collection("seances").where("active", "==", true).onSnapshot(function (snap) {
+    var a = [];
+    snap.forEach(function (d) { a.push(d.data()); });
+    DB.seances = a;
+    updateChrono();
+    if (VUE === "eleve" || PROFTAB === "classes") { renderSafe(); }
+  }, erreurFB);
+  subPreuves();
+}
+
+function subPreuves() {
+  if (!db || !STARTED) { return; }
+  var q = null, key = "";
+  if (VUE === "prof" && PROF) {
+    var cp = classeProf();
+    q = db.collection("preuves").where("classId", "==", cp.id);
+    key = "p|" + cp.id;
+  } else if (SEL.classId && SEL.groupe !== null && SEL.groupe !== undefined) {
+    q = db.collection("preuves").where("classId", "==", SEL.classId).where("groupe", "==", SEL.groupe);
+    key = "e|" + SEL.classId + "|" + SEL.groupe;
+  }
+  if (key === SUBKEY) { return; }
+  SUBKEY = key;
+  if (UNSUB_PREUVES) { UNSUB_PREUVES(); UNSUB_PREUVES = null; }
+  if (!q) { DB.preuves = []; return; }
+  UNSUB_PREUVES = q.onSnapshot(function (snap) {
+    var a = [];
+    snap.forEach(function (d) { a.push(d.data()); });
+    a.sort(function (x, y) { return x.ts - y.ts; });
+    DB.preuves = a;
+    if (VUE === "eleve" || PROFTAB === "preuves") { renderSafe(); }
+  }, erreurFB);
+}
+
+/* ===== Envoi et validation des preuves ===== */
+function televerser(dataUrl, cb) {
+  var fd = new FormData();
+  fd.append("file", dataUrl);
+  fd.append("upload_preset", CLOUD.preset);
+  fetch("https://api.cloudinary.com/v1_1/" + CLOUD.name + "/image/upload", { method: "POST", body: fd })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { cb(j.secure_url || null); })
+    .catch(function () { cb(null); });
+}
+
+function envoyerPreuve(obj, cb) {
+  var ecrire = function () {
+    if (db) {
+      db.collection("preuves").doc(obj.id).set(obj).catch(function (e) { infoBox("Envoi refusé : " + e.message); });
+      cb(true);
+    } else {
+      DB.preuves.push(obj);
+      if (!save()) { DB.preuves.pop(); infoBox("Mémoire pleine : préviens l'enseignant."); cb(false); return; }
+      cb(true);
+    }
+  };
+  if (CLOUD.name && obj.imageUrl && obj.imageUrl.indexOf("data:") === 0) {
+    televerser(obj.imageUrl, function (url) {
+      if (!url) { infoBox("Envoi de la photo impossible. Réessaie."); cb(false); return; }
+      obj.imageUrl = url;
+      ecrire();
+    });
+  } else {
+    ecrire();
+  }
+}
+
+function majPreuve(p, statut, points, remarque) {
+  p.statut = statut;
+  p.points = points;
+  p.remarque = remarque;
+  if (db) {
+    db.collection("preuves").doc(p.id).update({ statut: statut, points: points, remarque: remarque }).catch(erreurFB);
+  } else {
+    save();
+  }
+  renderProf();
+}
+
+/* ===== Lecons (seances) et chrono ===== */
+function seanceDe(classId) {
+  var i;
+  for (i = 0; i < DB.seances.length; i++) {
+    if (DB.seances[i].classId === classId && DB.seances[i].active) { return DB.seances[i]; }
+  }
+  return null;
+}
+
+function majSeance(s) {
+  var i, trouve = false;
+  for (i = 0; i < DB.seances.length; i++) {
+    if (DB.seances[i].id === s.id) { DB.seances[i] = s; trouve = true; }
+  }
+  if (!trouve) { DB.seances.push(s); }
+  if (db) { db.collection("seances").doc(s.id).set(s).catch(erreurFB); } else { save(); }
+}
+
+function lancerLecon(c, nom) {
+  var maintenant = Date.now();
+  var duree = c.duree || 90;
+  var i;
+  for (i = 0; i < DB.seances.length; i++) {
+    if (DB.seances[i].classId === c.id && DB.seances[i].active) { DB.seances[i].active = false; majSeance(DB.seances[i]); }
+  }
+  majSeance({ id: uid(), classId: c.id, classe: c.nom, nom: nom || "Leçon", duree: duree, debut: maintenant, fin: maintenant + duree * 60000, active: true });
+  renderProf();
+}
+
+function carteSeance(c) {
+  var card = el("div", "card");
+  var s = seanceDe(c.id);
+  card.appendChild(el("strong", "", "Leçon de " + c.nom));
+  if (s) {
+    var h = new Date(s.fin).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    card.appendChild(el("div", "", "En cours : " + s.nom + " (fin prévue à " + h + ")"));
+    var r = el("div", "row");
+    r.appendChild(bouton("+5 min", "gris petit", function () { s.fin += 300000; majSeance(s); renderProf(); }));
+    r.appendChild(bouton("-5 min", "gris petit", function () { s.fin -= 300000; majSeance(s); renderProf(); }));
+    r.appendChild(bouton("Arrêter la leçon", "or petit", function () {
+      confirmer("Arrêter la leçon ? Les preuves restent conservées.", function () {
+        s.active = false;
+        s.arret = Date.now();
+        majSeance(s);
+        renderProf();
+      });
+    }));
+    card.appendChild(r);
+  } else {
+    var nom = inputVal("text", "", "220px");
+    card.appendChild(champ("Nom de la leçon", nom));
+    card.appendChild(el("div", "remarque", "Durée : " + (c.duree || 90) + " min (à régler dans la carte « Durée et barème »)."));
+    card.appendChild(bouton("Lancer la leçon", "or", function () { lancerLecon(c, nom.value.trim()); }));
+  }
+  return card;
+}
+
+function fmtTemps(sec) {
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h + ":" + ("0" + m).slice(-2) + ":" + ("0" + s).slice(-2);
+}
+
+function updateChrono() {
+  var box = document.getElementById("chrono");
+  if (!box || !DB) { return; }
+  var cid = null;
+  if (VUE === "prof" && PROF) { cid = classeProf().id; } else { cid = SEL.classId || SEL.tmpClass || null; }
+  var s = cid ? seanceDe(cid) : null;
+  if (!s) { box.className = "hidden"; return; }
+  var reste = Math.round((s.fin - Date.now()) / 1000);
+  var couleur = reste <= 900 ? "rouge" : (reste <= 1800 ? "orange" : "vert");
+  box.className = "chrono " + couleur;
+  box.textContent = s.nom + " - " + (reste > 0 ? "Temps restant " + fmtTemps(reste) : "Temps écoulé " + fmtTemps(-reste));
+}
+
+/* ===== Eleves : import CSV ou saisie manuelle ===== */
+function parseEleves(txt) {
+  var lignes = txt.split(/\r?\n/), res = [], i;
+  for (i = 0; i < lignes.length; i++) {
+    var l = lignes[i].trim();
+    if (!l) { continue; }
+    if (i === 0 && /^(pr[ée]nom|nom)\b/i.test(l)) { continue; }
+    var cols;
+    if (/[;\t,]/.test(l)) { cols = l.split(/[;\t,]/); } else {
+      var k = l.indexOf(" ");
+      cols = k < 0 ? [l] : [l.slice(0, k), l.slice(k + 1)];
+    }
+    res.push({ prenom: (cols[0] || "").trim(), nom: (cols[1] || "").trim(), equipe: (cols[2] || "").trim() });
+  }
+  return res.filter(function (e) { return e.prenom; });
+}
+
+function etiquetteEleve(e) {
+  return e.prenom + (e.nom ? " " + e.nom.charAt(0).toUpperCase() + "." : "");
+}
+
+function lireFichierTexte(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    if (String(fr.result).indexOf("\uFFFD") >= 0) {
+      var fr2 = new FileReader();
+      fr2.onload = function () { cb(String(fr2.result)); };
+      fr2.readAsText(file, "windows-1252");
+    } else { cb(String(fr.result)); }
+  };
+  fr.readAsText(file, "UTF-8");
+}
+
+function creerEquipes(c, mode) {
+  var l = c.eleves, noms = [], i;
+  var pas = mode === "duo" ? 2 : 1;
+  var ordre = [], reg = {}, libres = [];
+  l.forEach(function (e) {
+    if (!e.equipe) { libres.push(e); return; }
+    if (!reg[e.equipe]) { reg[e.equipe] = []; ordre.push(e.equipe); }
+    reg[e.equipe].push(etiquetteEleve(e));
+  });
+  noms = ordre.map(function (k) { return reg[k].join(" & "); });
+  for (i = 0; i < libres.length; i += pas) { noms.push(libres.slice(i, i + pas).map(etiquetteEleve).join(" & ")); }
+  c.groupes = noms;
+  repartir(c, c.k || 5);
+  save();
+  renderProf();
+}
+
+function carteEleves(c) {
+  if (!c.eleves) { c.eleves = []; }
+  var card = el("div", "card");
+  card.appendChild(el("strong", "", "Élèves de " + c.nom + " (" + c.eleves.length + ")"));
+  card.appendChild(el("div", "remarque", "Une ligne par élève : Prénom;Nom;Équipe (l'équipe est facultative). Séparateurs acceptés : point-virgule, virgule, tabulation, ou simplement « Prénom Nom »."));
+  var ta = document.createElement("textarea");
+  ta.rows = 5;
+  ta.style.width = "100%";
+  ta.placeholder = "Léa;Durand\nKarim;Benali";
+  card.appendChild(ta);
+  var ajouter = function (txt) {
+    var l = parseEleves(txt);
+    if (!l.length) { infoBox("Aucun élève trouvé dans ce texte."); return; }
+    c.eleves = c.eleves.concat(l);
+    save();
+    renderProf();
+  };
+  var recoitFichier = function (f) { lireFichierTexte(f, ajouter); };
+  var zone = el("div", "zone", "Glisse ici un fichier CSV");
+  zone.addEventListener("dragover", function (e) { e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
+  zone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    zone.classList.remove("over");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) { recoitFichier(e.dataTransfer.files[0]); }
+  });
+  var inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".csv,.txt,text/csv,text/plain";
+  inp.className = "hidden";
+  inp.addEventListener("change", function () { if (inp.files && inp.files[0]) { recoitFichier(inp.files[0]); } });
+  zone.appendChild(inp);
+  card.appendChild(zone);
+  var r = el("div", "row");
+  r.appendChild(bouton("Ajouter la saisie", "or petit", function () { ajouter(ta.value); }));
+  r.appendChild(bouton("Choisir un fichier CSV", "gris petit", function () { inp.click(); }));
+  r.appendChild(bouton("Vider la liste", "gris petit", function () {
+    confirmer("Vider la liste des élèves ?", function () { c.eleves = []; save(); renderProf(); });
+  }));
+  card.appendChild(r);
+  if (c.eleves.length) { card.appendChild(el("div", "remarque", c.eleves.map(etiquetteEleve).join(", "))); }
+  var mode = document.createElement("select");
+  mode.appendChild(optionDe("solo", "Une équipe par élève (solo)"));
+  mode.appendChild(optionDe("duo", "Des binômes"));
+  var r2 = el("div", "row");
+  r2.appendChild(champ("Former les équipes", mode));
+  r2.appendChild(bouton("Créer les équipes", "or", function () {
+    if (!c.eleves.length) { infoBox("Ajoute d'abord des élèves."); return; }
+    confirmer("Les équipes actuelles seront remplacées. Ne le fais pas pendant une leçon. Continuer ?", function () { creerEquipes(c, mode.value); });
+  }));
+  card.appendChild(r2);
+  return card;
+}
+
+/* ===== COTE ENSEIGNANT ===== */
+function renderProf() {
+  var box = document.getElementById("vProf");
+  vide(box);
+  subPreuves();
+  var tabs = el("div", "tabs");
+  var defs = [["classes", "Classes"], ["balises", "Balises"], ["preuves", "Preuves (" + nbAttente(classeProf()) + ")"], ["cartes", "Cartes à imprimer"]];
+  var i;
+  for (i = 0; i < defs.length; i++) { tabs.appendChild(tabBtn(defs[i][0], defs[i][1])); }
+  box.appendChild(tabs);
+  var c = classeProf();
+  var csel = document.createElement("select");
+  var k;
+  for (k = 0; k < DB.classes.length; k++) {
+    var o = document.createElement("option");
+    o.value = DB.classes[k].id;
+    o.textContent = DB.classes[k].nom + " (" + DB.classes[k].niveau + ")";
+    csel.appendChild(o);
+  }
+  csel.value = c.id;
+  csel.addEventListener("change", function () { SEL.profClass = csel.value; saveSel(); renderProf(); });
+  var bar = el("div", "row");
+  bar.appendChild(champ("Classe active", csel));
+  box.appendChild(bar);
+  var zone = el("div");
+  box.appendChild(zone);
+  if (PROFTAB === "classes") { panelClasses(zone, c); }
+  if (PROFTAB === "balises") { panelBalises(zone, c); }
+  if (PROFTAB === "preuves") { panelPreuves(zone, c); }
+  if (PROFTAB === "cartes") { panelCartes(zone, c); }
+}
+
+function tabBtn(id, txt) {
+  var b = el("button", "btn " + (PROFTAB === id ? "or" : "gris"), txt);
+  b.addEventListener("click", function () { PROFTAB = id; renderProf(); });
+  return b;
+}
+
+/* --- Classes --- */
+function panelClasses(zone, c) {
+  zone.appendChild(el("h2", "", "Classes"));
+  var i;
+  for (i = 0; i < DB.classes.length; i++) { zone.appendChild(ligneClasse(DB.classes[i])); }
+  zone.appendChild(carteSeance(c));
+  zone.appendChild(carteBareme(c));
+  zone.appendChild(carteEleves(c));
+  var card = el("div", "card");
+  card.appendChild(el("strong", "", "Créer une classe"));
+  var nom = inputVal("text", "", "120px");
+  var niv = inputVal("text", "3eme", "70px");
+  var ng = inputVal("number", "15", "70px");
+  var kk = inputVal("number", "5", "70px");
+  var row = el("div", "row");
+  row.appendChild(champ("Nom", nom));
+  row.appendChild(champ("Niveau", niv));
+  row.appendChild(champ("Nb d'équipes", ng));
+  row.appendChild(champ("Balises par équipe", kk));
+  card.appendChild(row);
+  var copie = document.createElement("input");
+  copie.type = "checkbox";
+  copie.checked = true;
+  var lab = el("label", "", " Copier les balises de la classe active");
+  lab.insertBefore(copie, lab.firstChild);
+  card.appendChild(lab);
+  card.appendChild(document.createElement("br"));
+  card.appendChild(bouton("Créer la classe", "or", function () {
+    if (!nom.value.trim()) { infoBox("Donne un nom à la classe."); return; }
+    var bal = copie.checked ? JSON.parse(JSON.stringify(c.balises)) : balisesDemo(12);
+    var nc = nouvelleClasse(nom.value.trim(), niv.value.trim(), Math.max(1, Number(ng.value) || 1), bal, Math.max(1, Number(kk.value) || 1));
+    DB.classes.push(nc);
+    SEL.profClass = nc.id;
+    save();
+    saveSel();
+    renderProf();
+  }));
+  zone.appendChild(card);
+  zone.appendChild(el("div", "note", "Étape 5 : les séances (dates, classement, historique des preuves) seront ajoutées ici."));
+}
+
+function ligneClasse(c) {
+  var d = el("div", "card row");
+  d.appendChild(el("strong", "", c.nom + " (" + c.niveau + ") - " + c.groupes.length + " équipes, " + c.balises.length + " balises"));
+  d.appendChild(bouton("Renommer les équipes", "gris petit", function () {
+    demander("Noms des équipes séparés par des virgules", c.groupes.join(", "), "text", function (txt) {
+      var arr = txt.split(",").map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+      if (!arr.length) { return; }
+      c.groupes = arr;
+      repartir(c, c.k || 5);
+      save();
+      renderProf();
+    });
+  }));
+  if (DB.classes.length > 1) {
+    d.appendChild(bouton("Supprimer", "gris petit", function () {
+      confirmer("Supprimer la classe " + c.nom + " ?", function () {
+        DB.classes = DB.classes.filter(function (x) { return x.id !== c.id; });
+        SEL.profClass = DB.classes[0].id;
+        save();
+        renderProf();
+      });
+    }));
+  }
+  return d;
+}
+
+function carteBareme(c) {
+  var card = el("div", "card");
+  card.appendChild(el("strong", "", "Durée et barème de " + c.nom));
+  var du = inputVal("number", String(c.duree || 90), "80px");
+  du.addEventListener("change", function () { c.duree = Math.max(5, Number(du.value) || 90); save(); });
+  var pe = inputVal("number", String(c.penalite === undefined ? 2 : c.penalite), "80px");
+  pe.addEventListener("change", function () { c.penalite = Math.max(0, Number(pe.value) || 0); save(); });
+  var rv = document.createElement("input");
+  rv.type = "checkbox";
+  rv.checked = c.renvoi !== false;
+  rv.addEventListener("change", function () { c.renvoi = rv.checked; save(); });
+  var row = el("div", "row");
+  row.appendChild(champ("Durée de la séance (min)", du));
+  row.appendChild(champ("Pénalité de retard (pts par min)", pe));
+  card.appendChild(row);
+  var lab = el("label", "", " Après un refus, l'élève peut renvoyer une nouvelle preuve");
+  lab.insertBefore(rv, lab.firstChild);
+  card.appendChild(lab);
+  return card;
+}
+
+function pointsDistance(c) {
+  demander("Points de base (balise proche du départ D)", "10", "number", function (a) {
+    var base = Number(a);
+    if (!base) { return; }
+    demander("Points en plus par tranche de 100 m depuis le départ D", "5", "number", function (b) {
+      var pas = Number(b) || 0;
+      var dp = L.latLng((c.depart || PARK)[0], (c.depart || PARK)[1]);
+      var i;
+      for (i = 0; i < c.balises.length; i++) {
+        var d = dp.distanceTo(L.latLng(c.balises[i].lat, c.balises[i].lng));
+        c.balises[i].pts = base + Math.floor(d / 100) * pas;
+      }
+      save();
+      renderProf();
+    });
+  });
+}
+
+/* --- Balises --- */
+function panelBalises(zone, c) {
+  zone.appendChild(el("h2", "", "Balises de " + c.nom));
+  var cible = inputVal("number", String(c.cible || c.balises.length), "70px");
+  var kk = inputVal("number", String(c.k || 5), "70px");
+  var row = el("div", "row");
+  row.appendChild(champ("Nombre de balises voulu", cible));
+  row.appendChild(bouton("Appliquer", "or petit", function () {
+    var n = Math.max(1, Math.min(60, Number(cible.value) || 1));
+    c.cible = n;
+    while (c.balises.length < n) {
+      var m = c.balises.length;
+      c.balises.push({ n: m + 1, lat: PARK[0], lng: PARK[1] + m * 0.00005, desc: "Poste " + (m + 1) + " (a decrire)", consigne: "Releve le code ou prends la balise en photo.", pts: 10, type: "libre", preuve: "choix", code: "" });
+    }
+    while (c.balises.length > n) { c.balises.pop(); }
+    repartir(c, c.k || 5);
+    save();
+    renderProf();
+  }));
+  row.appendChild(champ("Balises par équipe", kk));
+  row.appendChild(bouton("Répartir", "gris petit", function () {
+    repartir(c, Math.max(1, Number(kk.value) || 1));
+    save();
+    infoBox("Chaque équipe a maintenant sa propre liste de " + c.k + " balises.");
+  }));
+  row.appendChild(bouton("Points selon la distance", "gris petit", function () { pointsDistance(c); }));
+  zone.appendChild(row);
+  zone.appendChild(el("div", "note", "Les nouvelles balises apparaissent au centre du parc : glisse chaque pastille sur la carte pour la placer. La pastille verte D est le départ, utilisée pour calculer les points selon la distance."));
+  var mp = el("div");
+  mp.id = "mapEdit";
+  zone.appendChild(mp);
+  zone.appendChild(boardDnD(c));
+  var card = el("div", "card");
+  card.style.overflowX = "auto";
+  card.appendChild(tableBalises(c));
+  zone.appendChild(card);
+  initMapEdit(c);
+}
+
+function tableBalises(c) {
+  var t = document.createElement("table");
+  var h = document.createElement("tr");
+  var heads = ["N°", "Description du poste", "Consigne", "Pts", "Type", "Preuve", "Code"];
+  var i;
+  for (i = 0; i < heads.length; i++) { h.appendChild(el("th", "", heads[i])); }
+  t.appendChild(h);
+  for (i = 0; i < c.balises.length; i++) { t.appendChild(ligneBalise(c, c.balises[i])); }
+  return t;
+}
+
+function ligneBalise(c, b) {
+  var tr = document.createElement("tr");
+  tr.appendChild(el("td", "", String(b.n)));
+  var d = inputVal("text", b.desc);
+  d.addEventListener("change", function () { b.desc = d.value; save(); });
+  var co = inputVal("text", b.consigne);
+  co.addEventListener("change", function () { b.consigne = co.value; save(); });
+  var p = inputVal("number", String(b.pts), "60px");
+  p.addEventListener("change", function () { b.pts = Number(p.value) || 0; save(); });
+  var ty = document.createElement("select");
+  var k;
+  for (k in TYPES) {
+    var o = document.createElement("option");
+    o.value = k;
+    o.textContent = TYPES[k];
+    ty.appendChild(o);
+  }
+  ty.value = b.type;
+  ty.addEventListener("change", function () { b.type = ty.value; save(); majMarqueurs(c); });
+  var pr = document.createElement("select");
+  var q;
+  for (q in PREUVES) {
+    var o2 = document.createElement("option");
+    o2.value = q;
+    o2.textContent = PREUVES[q];
+    pr.appendChild(o2);
+  }
+  pr.value = b.preuve || "choix";
+  pr.addEventListener("change", function () { b.preuve = pr.value; save(); });
+  var cd = inputVal("text", b.code || "", "70px");
+  cd.addEventListener("change", function () { b.code = cd.value.trim(); save(); });
+  var cells = [d, co, p, ty, pr, cd];
+  var i;
+  for (i = 0; i < cells.length; i++) {
+    var td = document.createElement("td");
+    td.appendChild(cells[i]);
+    tr.appendChild(td);
+  }
+  return tr;
+}
+
+function pinIcon(b, ring) {
+  var cls = "pin" + (b.type === "ordre" ? " ordre" : "") + (ring ? " ring" : "");
+  return L.divIcon({ className: "", html: "<div class=\"" + cls + "\">" + (ring ? "" : b.n) + "</div>", iconSize: [30, 30], iconAnchor: [15, 15] });
+}
+
+function creerCarte(id, styleKey) {
+  var m = L.map(id).setView(PARK, 17);
+  var s = STYLES[styleKey];
+  var tl = L.tileLayer(s.url, { maxZoom: 19, attribution: s.att }).addTo(m);
+  return { map: m, tile: tl };
+}
+
+function initMapEdit(c) {
+  if (mapEdit) { mapEdit.remove(); mapEdit = null; }
+  var r = creerCarte("mapEdit", "osm");
+  mapEdit = r.map;
+  layerEdit = L.layerGroup().addTo(mapEdit);
+  majMarqueurs(c);
+  setTimeout(function () { mapEdit.invalidateSize(); }, 200);
+}
+
+function majMarqueurs(c) {
+  if (!mapEdit || !layerEdit) { return; }
+  layerEdit.clearLayers();
+  var i;
+  for (i = 0; i < c.balises.length; i++) { ajoutPin(c, c.balises[i]); }
+  var dp = c.depart || PARK;
+  var dm = L.marker(dp, { icon: iconDepart(), draggable: true }).addTo(layerEdit);
+  dm.on("dragend", function () { var p = dm.getLatLng(); c.depart = [p.lat, p.lng]; save(); });
+}
+
+function iconDepart() {
+  return L.divIcon({ className: "", html: "<div class=\"pin dep\">D</div>", iconSize: [30, 30], iconAnchor: [15, 15] });
+}
+
+function ajoutPin(c, b) {
+  var mk = L.marker([b.lat, b.lng], { icon: pinIcon(b, false), draggable: true }).addTo(layerEdit);
+  mk.on("dragend", function () {
+    var p = mk.getLatLng();
+    b.lat = p.lat;
+    b.lng = p.lng;
+    save();
+  });
+}
+
+/* --- Cartes a imprimer --- */
+function panelCartes(zone, c) {
+  zone.appendChild(el("h2", "", "Cartes à imprimer"));
+  zone.appendChild(el("div", "note noprint", "Choisis un fond de carte, affiche ou non les numéros, puis imprime. Dans la fenêtre d'impression, choisis « Enregistrer en PDF » si tu veux un fichier."));
+  var row = el("div", "row noprint");
+  var k;
+  for (k in STYLES) { row.appendChild(styleBtn(k, c)); }
+  zone.appendChild(row);
+  var row2 = el("div", "row noprint");
+  var num = document.createElement("select");
+  num.appendChild(optionDe("1", "Avec numéros"));
+  num.appendChild(optionDe("0", "Cercles sans numéro (plus difficile)"));
+  num.value = PRINT_NUM ? "1" : "0";
+  num.addEventListener("change", function () { PRINT_NUM = num.value === "1"; majPrint(c); });
+  var sc = document.createElement("select");
+  sc.appendChild(optionDe("all", "Carte commune (toutes les balises)"));
+  var j;
+  for (j = 0; j < c.groupes.length; j++) { sc.appendChild(optionDe(String(j), "Carte de " + c.groupes[j])); }
+  sc.value = PRINT_SCOPE;
+  sc.addEventListener("change", function () { PRINT_SCOPE = sc.value; majPrint(c); });
+  row2.appendChild(champ("Numéros", num));
+  row2.appendChild(champ("Quelles balises ?", sc));
+  row2.appendChild(bouton("Imprimer AVEC numéros", "or", function () { PRINT_NUM = true; num.value = "1"; majPrint(c); imprimerCarte(); }));
+  row2.appendChild(bouton("Imprimer SANS numéros", "or", function () { PRINT_NUM = false; num.value = "0"; majPrint(c); imprimerCarte(); }));
+  zone.appendChild(row2);
+  var titre = el("h2", "printonly", c.nom);
+  titre.id = "titrePrint";
+  zone.appendChild(titre);
+  var mp = el("div");
+  mp.id = "mapPrint";
+  zone.appendChild(mp);
+  if (mapPrint) { mapPrint.remove(); mapPrint = null; }
+  var r = creerCarte("mapPrint", PRINT_STYLE);
+  mapPrint = r.map;
+  tilePrint = r.tile;
+  layerPrint = L.layerGroup().addTo(mapPrint);
+  majPrint(c);
+  setTimeout(function () { mapPrint.invalidateSize(); }, 200);
+}
+
+function optionDe(v, t) {
+  var o = document.createElement("option");
+  o.value = v;
+  o.textContent = t;
+  return o;
+}
+
+function styleBtn(k, c) {
+  var b = el("button", "btn " + (PRINT_STYLE === k ? "or" : "gris"), STYLES[k].nom);
+  b.addEventListener("click", function () {
+    PRINT_STYLE = k;
+    renderProf();
+  });
+  return b;
+}
+
+function majPrint(c) {
+  if (!mapPrint || !layerPrint) { return; }
+  layerPrint.clearLayers();
+  var liste = null;
+  if (PRINT_SCOPE !== "all") { liste = c.assign[Number(PRINT_SCOPE)] || []; }
+  var pts = [], i;
+  for (i = 0; i < c.balises.length; i++) {
+    var b = c.balises[i];
+    if (liste && liste.indexOf(b.n) < 0) { continue; }
+    L.marker([b.lat, b.lng], { icon: pinIcon(b, !PRINT_NUM) }).addTo(layerPrint);
+    pts.push([b.lat, b.lng]);
+  }
+  var dp2 = c.depart || PARK;
+  L.marker(dp2, { icon: iconDepart() }).addTo(layerPrint);
+  pts.push(dp2);
+  if (pts.length > 1) { mapPrint.fitBounds(pts, { padding: [50, 50], maxZoom: 18 }); }
+  var t = document.getElementById("titrePrint");
+  if (t) { t.textContent = c.nom + (liste ? " - " + c.groupes[Number(PRINT_SCOPE)] : ""); }
+}
+
+function imprimerCarte() {
+  document.body.classList.add("printing");
+  if (mapPrint) { mapPrint.invalidateSize(); }
+  setTimeout(function () {
+    window.print();
+    document.body.classList.remove("printing");
+  }, 500);
+}
+
+/* ===== Demarrage ===== */
+var STARTED = false;
+function demarrer() {
+  if (STARTED) { return; }
+  if (!document.getElementById("vEleve")) { return; }
+  STARTED = true;
+  load();
+  render();
+  tentativeFirebase();
+  if (!CHRONO_TIMER) { CHRONO_TIMER = setInterval(updateChrono, 1000); }
+}
+document.addEventListener("DOMContentLoaded", demarrer);
+initFirebase();
+document.addEventListener("DOMContentLoaded", tentativeFirebase);
+setTimeout(tentativeFirebase, 200);
+setTimeout(tentativeFirebase, 600);
+</script>
+</head>
+<body>
+<header>
+  <div><h1>Course d'orientation EPS</h1><div class="sub">Parc du Tremblay - version test (étape 3, v4)</div></div>
+  <div class="nav" id="nav"></div>
+</header>
+<div id="chrono" class="hidden"></div>
+<main>
+  <div id="alerteStock"></div>
+  <div id="vEleve"></div>
+  <div id="vProf" class="hidden"></div>
+</main>
+</body>
+</html>
